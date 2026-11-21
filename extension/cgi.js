@@ -71,7 +71,80 @@
     return { system: "cgi", error: "No calendar seen yet. Open the appointment calendar once (pick a consulate) so the agent can learn the page." };
   }
 
+
+  // ---------- one tap to book ----------
+  // Picks the city and the date in the site's own form, then hands over to you.
+  // It never presses the final Confirm/Schedule button.
+  async function prepare(city, iso) {
+    const sel = postSelect();
+    if (sel) {
+      const o = [...sel.options].find((x) => x.textContent.trim() === city);
+      if (o && sel.value !== o.value) {
+        const wait = waitForCapture(12000);
+        sel.value = o.value;
+        sel.dispatchEvent(new Event("input", { bubbles: true }));
+        sel.dispatchEvent(new Event("change", { bubbles: true }));
+        await wait;
+      }
+    }
+    await VSA.sleep(800);
+    const picked = await pickDate(iso);
+    banner(city, iso, picked);
+    return { ok: true, picked };
+  }
+
+  // Calendar widgets: jQuery UI datepicker (td[data-handler=selectDay]), or any element
+  // carrying the date in a data-date attribute.
+  async function pickDate(iso) {
+    const [y, m, d] = iso.split("-").map(Number);
+    const us = `${String(m).padStart(2, "0")}/${String(d).padStart(2, "0")}/${y}`;
+    const direct = document.querySelector(`[data-date="${iso}"], [data-date="${us}"], [data-day="${iso}"]`);
+    if (direct) return click(direct.querySelector("a,button") || direct);
+    for (let i = 0; i < 14; i++) {
+      const cells = [...document.querySelectorAll(`td[data-handler="selectDay"][data-year="${y}"][data-month="${m - 1}"]`)];
+      const cell = cells.find((c) => c.textContent.trim() === String(d));
+      if (cell) return click(cell.querySelector("a") || cell);
+      if (cells.length || !document.querySelector("td[data-handler='selectDay'], .ui-datepicker-calendar")) break;
+      const shown = document.querySelector("td[data-handler='selectDay']");
+      const ahead = shown && (+shown.dataset.year * 12 + +shown.dataset.month) < y * 12 + m - 1;
+      const btn = document.querySelector(ahead ? ".ui-datepicker-next, [data-handler='next']" : ".ui-datepicker-prev, [data-handler='prev']");
+      if (!btn) break;
+      btn.click();
+      await VSA.sleep(400);
+    }
+    return false;
+  }
+  function click(el) {
+    el.scrollIntoView({ block: "center" });
+    el.click();
+    return true;
+  }
+
+  function banner(city, iso, picked) {
+    document.getElementById("vsa-book")?.remove();
+    const nice = new Date(iso + "T00:00:00").toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+    const b = document.createElement("div");
+    b.id = "vsa-book";
+    b.style.cssText = "position:fixed;z-index:2147483647;top:12px;left:50%;transform:translateX(-50%);max-width:92vw;background:#1a7f4b;color:#fff;font:600 16px/1.4 system-ui,sans-serif;padding:14px 18px;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.35);display:flex;gap:14px;align-items:center";
+    const t = document.createElement("div");
+    t.textContent = `Slot found: ${city}, ${nice}. ` + (picked ? "City and date are selected. Pick a time, check everything, then press the site's Confirm / Schedule button yourself." : "City is selected. Click the date on the calendar, pick a time, then press Confirm / Schedule yourself.");
+    const x = document.createElement("button");
+    x.textContent = "✕";
+    x.style.cssText = "background:none;border:0;color:#fff;font-size:18px;cursor:pointer";
+    x.onclick = () => b.remove();
+    b.append(t, x);
+    document.documentElement.append(b);
+    try {
+      const a = new AudioContext(), o = a.createOscillator(), g = a.createGain();
+      o.frequency.value = 880; g.gain.value = 0.15; o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + 0.6);
+    } catch {}
+  }
+
   chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
+    if (msg?.type === "prepare") {
+      prepare(msg.city, msg.date).then(reply, (e) => reply({ ok: false, error: String(e) }));
+      return true;
+    }
     if (msg?.type !== "check") return;
     check(msg.city).then(reply, (e) => reply({ system: "cgi", error: String(e) }));
     return true;

@@ -16,3 +16,4 @@ data/
 
 # deploy build
 bin/visa-slots-linux
+tunnel.log

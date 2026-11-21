@@ -2,7 +2,7 @@
 // send the slots to the dashboard server, and alert you when an earlier date opens.
 const AIS_TABS = "https://ais.usvisa-info.com/*/niv/schedule/*/appointment*";
 const CGI_TABS = "https://www.usvisascheduling.com/*";
-const DEFAULTS = { enabled: true, server: "http://localhost:8080", country: "IN", city: "", visa: "B1/B2", cat: "Regular", minutes: 10, alertBefore: "2026-12-30" };
+const DEFAULTS = { enabled: true, server: "http://localhost:8080", country: "IN", city: "", visa: "B1/B2", cat: "Regular", minutes: 10, alertBefore: "2026-12-30", prepare: false };
 
 const settings = async () => ({ ...DEFAULTS, ...(await chrome.storage.local.get("settings")).settings });
 
@@ -62,7 +62,8 @@ async function runCheck() {
         status.problems.push(`Cannot reach server ${s.server}: ${e.message}`);
       }
       for (const p of r.posts) status.results.push({ cc, city: p.city, earliest: p.dates[0] || "", count: p.dates.length });
-      await alertIfBetter(s, cc, r.posts);
+      const hit = await alertIfBetter(s, cc, r.posts);
+      if (hit && s.prepare) await prepareBooking(tab, hit);
     }
     await chrome.storage.local.set({ status });
     const open = status.results.filter((x) => x.count).length;
@@ -77,6 +78,7 @@ async function runCheck() {
 // Alert when a consulate's earliest date moves earlier than last time, or beats your target date.
 async function alertIfBetter(s, cc, posts) {
   const { best = {} } = await chrome.storage.local.get("best");
+  let hit = null; // the earliest slot that beats your target date
   for (const p of posts) {
     const key = `${cc}|${p.city}|${s.visa}|${s.cat}`;
     const earliest = p.dates[0];
@@ -86,9 +88,22 @@ async function alertIfBetter(s, cc, posts) {
     if ((prev && earliest < prev) || (beatsTarget && earliest !== prev)) {
       notify(key, `Earlier slot: ${p.city}`, `${s.visa} ${s.cat}: ${earliest}${prev ? ` (was ${prev})` : ""}. Book it on your visa tab now.`);
     }
+    if (beatsTarget && (!hit || earliest < hit.date)) hit = { city: p.city, date: earliest };
     best[key] = earliest;
   }
   await chrome.storage.local.set({ best });
+  return hit;
+}
+
+// One tap to book: bring your visa tab to the front, pick the city and the date in the
+// site's own form, and show a banner. It never presses the final Confirm/Schedule
+// button: you check the details and press it yourself.
+async function prepareBooking(tab, hit) {
+  try {
+    await chrome.tabs.update(tab.id, { active: true });
+    await chrome.windows.update(tab.windowId, { focused: true, state: "normal" });
+    await chrome.tabs.sendMessage(tab.id, { type: "prepare", city: hit.city, date: hit.date });
+  } catch {}
 }
 
 function notify(id, title, message) {

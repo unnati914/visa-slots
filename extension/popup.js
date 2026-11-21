@@ -1,4 +1,4 @@
-const DEFAULTS = { enabled: true, server: "http://localhost:8080", country: "IN", city: "", visa: "B1/B2", cat: "Regular", minutes: 10, alertBefore: "2026-12-30" };
+const DEFAULTS = { enabled: true, server: "http://localhost:8080", country: "IN", city: "", visa: "B1/B2", cat: "Regular", minutes: 10, alertBefore: "2026-12-30", prepare: false };
 const FIELDS = ["visa", "cat", "country", "minutes", "alertBefore", "server"];
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -8,11 +8,12 @@ async function load() {
   const s = { ...DEFAULTS, ...settings };
   for (const f of FIELDS) $(f).value = s[f];
   $("enabled").checked = s.enabled;
+  $("prepare").checked = s.prepare;
   render(status);
 }
 
 async function save() {
-  const s = { enabled: $("enabled").checked };
+  const s = { enabled: $("enabled").checked, prepare: $("prepare").checked };
   for (const f of FIELDS) s[f] = $(f).value.trim();
   s.country = s.country.toUpperCase();
   s.minutes = Math.max(5, Number(s.minutes) || 10);
@@ -34,6 +35,7 @@ function render(st) {
 
 $("save").onclick = save;
 $("enabled").onchange = save;
+$("prepare").onchange = save;
 $("now").onclick = async () => {
   await save();
   $("now").textContent = "Checking...";

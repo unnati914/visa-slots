@@ -33,6 +33,7 @@ button.ghost{background:var(--soft);color:var(--ink);border:1px solid var(--line
   <div><label>Check every (min, 5+)</label><input id="minutes" type="number" min="5" step="1"></div>
 </div>
 <label>Alert me for any slot before</label><input id="alertBefore" type="date">
+<label class="sw" style="margin-top:10px"><input type="checkbox" id="prepare"> When a slot matches, open it and fill the booking form. I press Confirm myself.</label>
 <label>Dashboard server</label><input id="server" placeholder="http://localhost:8080">
 <div class="actions"><button id="save">Save</button><button id="now" class="ghost">Check now</button></div>
 <div class="status" id="status"><span class="mute">No checks yet.</span></div>
