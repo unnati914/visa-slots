@@ -1,6 +1,5 @@
-// Runs on your logged-in usvisascheduling.com scheduling page. On each check it picks
-// each consulate in the dropdown in turn, like you would by hand, and records the
-// dates the site's own calendar loads (captured by cgi-hook.js).
+// One-tap booking help on usvisascheduling.com: when a slot matches, it selects the city
+// and date in the site's own form. It never presses Confirm. Slot reading is in passive.js.
 (() => {
   let lastCapture = null; // {dates, label, at}
   const listeners = new Set();
@@ -45,32 +44,6 @@
   function signedOut() {
     return /sign-?in|login|account\/log/i.test(location.pathname) || !!document.querySelector("input[type=password]");
   }
-
-  async function check(fallbackCity) {
-    if (signedOut()) return { system: "cgi", signedOut: true, error: "Signed out. Log in again and open the scheduling page." };
-    const sel = postSelect();
-    const posts = [];
-    if (sel) {
-      const opts = [...sel.options].filter((o) => o.value);
-      for (let i = 0; i < opts.length; i++) {
-        if (i > 0) await VSA.sleep(VSA.jitter(3000, 6000));
-        const o = opts[i];
-        const wait = waitForCapture(12000);
-        sel.value = o.value;
-        sel.dispatchEvent(new Event("input", { bubbles: true }));
-        sel.dispatchEvent(new Event("change", { bubbles: true }));
-        const cap = await wait;
-        if (cap) posts.push({ city: o.textContent.trim(), dates: cap.dates });
-      }
-      if (posts.length) return { system: "cgi", posts };
-    }
-    // Could not drive the dropdown: report whatever the calendar showed most recently.
-    if (lastCapture && Date.now() - lastCapture.at < 30 * 60 * 1000) {
-      return { system: "cgi", posts: [{ city: lastCapture.label || fallbackCity || "", dates: lastCapture.dates }], passive: true };
-    }
-    return { system: "cgi", error: "No calendar seen yet. Open the appointment calendar once (pick a consulate) so the agent can learn the page." };
-  }
-
 
   // ---------- one tap to book ----------
   // Picks the city and the date in the site's own form, then hands over to you.
@@ -145,8 +118,5 @@
       prepare(msg.city, msg.date).then(reply, (e) => reply({ ok: false, error: String(e) }));
       return true;
     }
-    if (msg?.type !== "check") return;
-    check(msg.city).then(reply, (e) => reply({ system: "cgi", error: String(e) }));
-    return true;
   });
 })();

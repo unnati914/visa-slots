@@ -92,8 +92,11 @@ func main() {
 		alerts.SaveEvery = 30 * time.Second // stay well inside Upstash's free request quota
 		log.Printf("storage: Upstash Redis")
 	}
-	agent.OnChange = alerts.OnChange
+	clients := NewClients(kv)
+	clients.Demo = *mock
+	agent.OnChange = func(rows []Row) { alerts.OnChange(rows); clients.OnChange(rows) }
 	go alerts.Run(ctx.Done())
+	go clients.Run(ctx.Done(), alerts.SaveEvery)
 	contact := *site
 	if contact == "" {
 		contact = "https://github.com/visa-slots"
@@ -166,12 +169,13 @@ func main() {
 		w.Header().Set("Cache-Control", "no-cache")
 		w.Write(libJS)
 	})
+	api.HandleFunc("GET /desk", func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, "/desk.html", http.StatusFound) })
 	api.HandleFunc("GET /agent", func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, "/agent.html", http.StatusFound) })
 	api.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case r.URL.Path == "/" || r.URL.Path == "/sw.js":
 			w.Header().Set("Cache-Control", "no-cache") // app updates reach phones on next open
-		case r.URL.Path == "/agent.html" || r.URL.Path == "/bookmarklet.js":
+		case r.URL.Path == "/agent.html" || r.URL.Path == "/desk.html" || r.URL.Path == "/bookmarklet.js":
 			w.Header().Set("Cache-Control", "no-cache")
 		case strings.HasPrefix(r.URL.Path, "/icons/") || strings.HasPrefix(r.URL.Path, "/media/"):
 			w.Header().Set("Cache-Control", "public, max-age=86400")
@@ -188,6 +192,7 @@ func main() {
 	mux.Handle("POST /api/report", reports)
 	mux.Handle("OPTIONS /api/report", reports)
 	mux.Handle("/api/push/", push)
+	mux.Handle("/api/desk/", clients)
 	mux.HandleFunc("GET /metrics", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Query().Get("reset") == "1" {
 			if host, _, _ := net.SplitHostPort(r.RemoteAddr); host != "127.0.0.1" && host != "::1" {

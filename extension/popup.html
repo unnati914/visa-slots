@@ -30,12 +30,13 @@ button.ghost{background:var(--soft);color:var(--ink);border:1px solid var(--line
 </div>
 <div class="row">
   <div><label>Country (usvisascheduling.com)</label><input id="country" maxlength="2" placeholder="IN"></div>
-  <div><label>Check every (min, 5+)</label><input id="minutes" type="number" min="5" step="1"></div>
+  <input id="minutes" type="hidden">
 </div>
 <label>Alert me for any slot before</label><input id="alertBefore" type="date">
 <label class="sw" style="margin-top:10px"><input type="checkbox" id="prepare"> When a slot matches, open it and fill the booking form. I press Confirm myself.</label>
 <label>Dashboard server</label><input id="server" placeholder="http://localhost:8080">
-<div class="actions"><button id="save">Save</button><button id="now" class="ghost">Check now</button></div>
+<div class="actions"><button id="save">Save</button><button id="now" class="ghost">Send now</button></div>
+<p class="mute" style="margin:10px 0 0">Open your visa account and pick a consulate as you normally do. The dates the page shows you are shared. This extension sends no requests of its own to the visa site, so it can't get you rate limited.</p>
 <div class="status" id="status"><span class="mute">No checks yet.</span></div>
 <script src="popup.js"></script>
 </body>

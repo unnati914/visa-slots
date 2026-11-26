@@ -60,20 +60,21 @@ Two fixes brought the client p99 down from 27 ms to 1.7 ms:
 
 Live US visa slots are only visible inside a logged-in visa account. The agent is a
 Chrome extension that runs in **your own logged-in session**. It never logs in or solves
-CAPTCHAs by itself. Every N minutes (10 by default, 5 at least) it:
+CAPTCHAs by itself, and it sends **no requests of its own** to the visa site. When you pick a
+consulate on your visa page, the page loads that consulate's calendar; the agent:
 
-1. Finds your open visa tab: ais.usvisa-info.com (Canada, Mexico, Brazil, Colombia, Europe and others)
-   or usvisascheduling.com (India, China, Nigeria and others).
-2. Reads the calendar of every consulate in your account's dropdown, a few seconds apart, the same
-   requests the page makes when you pick a consulate by hand.
-3. Sends the dates to `POST /api/report`. They show up live on the dashboard for everyone.
-4. Shows a Chrome alert when a date opens earlier than before, or earlier than your target date.
-   Click the alert to jump to your visa tab and book.
+1. Reads those dates from the page's own response (ais.usvisa-info.com or usvisascheduling.com).
+2. Sends them to `POST /api/report`. They show up live on the dashboard and the Slot Desk.
+3. Shows a Chrome alert when a date opens earlier than before, or earlier than your target date.
+
+Earlier versions picked every consulate in turn every few minutes. On usvisascheduling.com that
+tripped Cloudflare's rate limit (error 1015) within two rounds, so automatic checking was removed.
+Coverage comes from many people checking their own accounts, not one browser checking often.
 
 **Install:** open `chrome://extensions` → turn on Developer mode → Load unpacked → pick the
 `extension` folder. Click the icon and set your visa type, appointment type and target date.
-For usvisascheduling.com also set the country, since its URL doesn't include one. Log in to your
-visa account, open the appointment / reschedule page, and leave that tab open.
+For usvisascheduling.com also set the country, since its URL doesn't include one. Then check your
+visa account as usual; the dates you see are shared.
 
 **Limits:**
 - One account only sees its own country and visa category. More people running the agent

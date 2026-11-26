@@ -1,0 +1,687 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Slot Desk</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/icons/favicon.png">
+<style>
+:root{
+  --bg:#f5f5f6;--panel:#fff;--row:#fff;--ink:#141518;--soft:#4b4f57;--mute:#8b9099;--line:#e6e6e9;--fill:#efeff1;
+  --chip:#f0f0f2;--btn:#fff;--accent:#0e7c5a;--accent-soft:#e3f3ec;--amber:#a86200;--amber-soft:#fdf1df;
+  --red:#c2352b;--red-soft:#fbe7e5;--blue:#2f5bd3;--blue-soft:#e6ecfb;--violet:#6b46c1;--violet-soft:#efe9fb;
+  --sans:"Inter",ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,monospace;
+}
+:root[data-theme=dark]{
+  --bg:#0b0b0d;--panel:#121215;--row:#111114;--ink:#ececef;--soft:#b5b8c0;--mute:#7c808a;--line:#24252b;--fill:#1a1b20;
+  --chip:#1b1c21;--btn:#141519;--accent:#3ddc97;--accent-soft:#11281e;--amber:#f2b45a;--amber-soft:#2a2113;
+  --red:#ff6b5e;--red-soft:#2d1614;--blue:#7aa2ff;--blue-soft:#141d33;--violet:#b69cff;--violet-soft:#1e1730;
+}
+@media (prefers-color-scheme:dark){:root[data-theme=system]{
+  --bg:#0b0b0d;--panel:#121215;--row:#111114;--ink:#ececef;--soft:#b5b8c0;--mute:#7c808a;--line:#24252b;--fill:#1a1b20;
+  --chip:#1b1c21;--btn:#141519;--accent:#3ddc97;--accent-soft:#11281e;--amber:#f2b45a;--amber-soft:#2a2113;
+  --red:#ff6b5e;--red-soft:#2d1614;--blue:#7aa2ff;--blue-soft:#141d33;--violet:#b69cff;--violet-soft:#1e1730}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:13.5px/1.45 var(--sans);-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+[hidden]{display:none!important}
+.wrap{max-width:1320px;margin:0 auto;padding:18px 24px 60px}
+svg{width:15px;height:15px;flex:none}
+
+/* header */
+.head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.title h1{margin:0;font-size:21px;letter-spacing:-.02em;font-weight:650}
+.title .sub{color:var(--mute);font-size:12.5px;margin-top:2px;display:flex;gap:8px;align-items:center}
+.pulse{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 0 var(--accent);animation:p 2.2s infinite}
+.pulse.off{background:var(--mute);animation:none}
+@keyframes p{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 50%,transparent)}70%{box-shadow:0 0 0 7px transparent}100%{box-shadow:none}}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.grp{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--btn)}
+.grp>button{border:0;background:none;padding:8px 12px;display:flex;gap:7px;align-items:center;color:var(--ink)}
+.grp>button+button{border-left:1px solid var(--line)}
+.grp>button:hover{background:var(--fill)}
+.btn{border:1px solid var(--line);background:var(--btn);border-radius:10px;padding:8px 12px;display:inline-flex;gap:7px;align-items:center}
+.btn:hover{background:var(--fill)}
+.btn.icon{padding:8px 9px}
+.btn.primary{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+.btn.primary:hover{opacity:.9}
+.theme>button{padding:8px 9px}
+.theme>button.on{background:var(--fill)}
+
+/* search row */
+.searchrow{display:flex;gap:10px;margin:18px 0 6px;flex-wrap:wrap;align-items:center}
+.search{flex:0 1 300px;display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:0 12px}
+.search input{border:0;background:none;outline:none;padding:9px 0;width:100%}
+.quick{display:flex;gap:6px;border:1px solid var(--line);border-radius:10px;padding:4px 6px;background:var(--panel)}
+.quick button{border:0;background:none;border-radius:7px;padding:4px 8px;font-size:12px;color:var(--soft);display:flex;gap:5px;align-items:center}
+.quick button.on{background:var(--fill);color:var(--ink)}
+.quick .sep{width:1px;background:var(--line);margin:4px 0}
+
+/* tabs */
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-top:10px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{border:0;background:none;padding:10px 12px;color:var(--soft);display:flex;gap:7px;align-items:center;white-space:nowrap;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tab.on{color:var(--ink);border-bottom-color:var(--ink);font-weight:600}
+.tab .n{font-size:11px;background:var(--fill);border-radius:999px;padding:1px 7px;color:var(--soft);font-weight:500}
+.tab.on .n{background:var(--ink);color:var(--bg)}
+
+/* filter row */
+.filters{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.f{display:flex;align-items:center;gap:6px;border:1px solid transparent;border-radius:9px;padding:0 4px 0 8px;color:var(--soft)}
+.f:hover{background:var(--fill)}
+.f select{border:0;background:none;padding:7px 4px;outline:none;cursor:pointer}
+.f select option{background:var(--panel);color:var(--ink)}
+.spacer{flex:1}
+
+/* table */
+.table{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--panel)}
+.thead,.tr{display:grid;grid-template-columns:minmax(210px,1.5fr) 230px minmax(200px,1.1fr) 120px minmax(150px,1fr) 118px 150px;align-items:center;gap:14px;padding:0 16px}
+.thead{color:var(--mute);font-size:12px;height:42px;border-bottom:1px solid var(--line)}
+.thead button{border:0;background:none;padding:0;color:inherit;display:flex;gap:4px;align-items:center}
+.tr{min-height:78px;border-bottom:1px solid var(--line);background:var(--row);padding-top:12px;padding-bottom:12px}
+.tr:last-child{border-bottom:0}
+.tr:hover{background:color-mix(in srgb,var(--fill) 55%,var(--row))}
+.tr.flash{animation:flash 1.6s ease-out}
+@keyframes flash{from{background:var(--accent-soft)}to{background:var(--row)}}
+.name{font-weight:600;display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.dotst{width:7px;height:7px;border-radius:50%;background:var(--mute);flex:none}
+.dotst.watching{background:var(--blue)}.dotst.alerted{background:var(--accent)}.dotst.booked{background:var(--violet)}.dotst.paused{background:var(--mute)}
+.urgent{color:var(--red);font-size:11px;font-weight:600;letter-spacing:.02em}
+.pill{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);background:var(--chip);border-radius:999px;padding:1px 8px;font-size:11.5px;color:var(--soft);font-weight:500;max-width:160px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ref{font-family:var(--mono);font-size:11.5px;color:var(--mute);margin-top:3px}
+.note{font-size:12px;color:var(--mute);margin-top:3px;max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.addnote{border:0;background:none;padding:0;color:var(--mute);font-size:11.5px;margin-top:3px}
+.addnote:hover{color:var(--ink)}
+.win{display:flex;align-items:center;gap:6px;font-size:12px;white-space:nowrap}
+.d{border:1px solid color-mix(in srgb,var(--blue) 45%,transparent);background:var(--blue-soft);color:var(--blue);border-radius:6px;padding:2px 7px;font-variant-numeric:tabular-nums}
+.d.end{border-color:color-mix(in srgb,var(--amber) 45%,transparent);background:var(--amber-soft);color:var(--amber)}
+.d.past{border-color:var(--line);background:var(--fill);color:var(--mute);text-decoration:line-through}
+.gap{color:var(--mute);font-size:11.5px}
+.ending{font-size:11px;color:var(--amber);margin-top:5px}
+.cities{display:flex;gap:5px;flex-wrap:wrap}
+.city{font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.03em;border-radius:5px;padding:3px 6px;color:#fff;position:relative;opacity:.55}
+.city.hot{opacity:1;box-shadow:0 0 0 2px var(--panel),0 0 0 3.5px var(--accent)}
+.city .ord{font-weight:500;opacity:.75;margin-right:3px}
+.c0{background:#c2352b}.c1{background:#2f8f4e}.c2{background:#3f63d8}.c3{background:#8a4fd6}.c4{background:#c56a14}.c5{background:#14808a}.c6{background:#b03a7a}
+.citylab{font-size:10.5px;color:var(--mute);margin-bottom:4px;font-family:var(--mono)}
+.info{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--soft)}
+.visa{border:1px solid color-mix(in srgb,var(--blue) 45%,transparent);background:var(--blue-soft);color:var(--blue);border-radius:6px;padding:2px 7px;font-weight:600;font-size:11.5px}
+.cat{font-size:11px;color:var(--mute)}
+.live{font-size:12.5px}
+.live b{color:var(--accent);font-weight:650}
+.live .more{color:var(--mute);font-size:11.5px}
+.live .none{color:var(--mute)}
+.booked{color:var(--violet);font-weight:600}
+.paid{font-size:11px;border-radius:999px;padding:1px 7px;background:var(--accent-soft);color:var(--accent);font-weight:600;margin-left:4px}
+.due{font-size:11px;border-radius:999px;padding:1px 7px;background:var(--amber-soft);color:var(--amber);font-weight:600;margin-left:4px}
+.told{font-size:11px;color:var(--mute);margin-top:3px}
+.sub{font-size:12px;color:var(--soft);white-space:nowrap}
+.acts{display:flex;gap:2px;justify-content:flex-end}
+.act{border:0;background:none;border-radius:7px;padding:6px;color:var(--mute);display:grid;place-items:center}
+.act:hover{background:var(--fill);color:var(--ink)}
+.act.go{color:var(--accent)}
+.act.go:hover{background:var(--accent-soft)}
+.empty{padding:60px 20px;text-align:center;color:var(--mute)}
+.empty .btn{margin-top:14px}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px;color:var(--mute);font-size:12px;flex-wrap:wrap}
+.pager{display:flex;gap:6px;align-items:center}
+
+/* dialogs */
+dialog{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:16px;padding:0;width:min(560px,calc(100vw - 24px));max-height:calc(100vh - 40px)}
+dialog::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(2px)}
+.dh{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line)}
+.dh h2{margin:0;font-size:16px}
+.db{padding:18px 20px;display:grid;gap:14px}
+.df{display:flex;justify-content:flex-end;gap:8px;padding:14px 20px;border-top:1px solid var(--line)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+label.fl{display:grid;gap:5px;font-size:12px;color:var(--soft)}
+.fl input,.fl select,.fl textarea{border:1px solid var(--line);background:var(--bg);border-radius:9px;padding:9px 10px;outline:none;width:100%}
+.fl input:focus,.fl select:focus,.fl textarea:focus{border-color:var(--soft)}
+.fl textarea{resize:vertical;min-height:60px}
+.hint{font-size:11.5px;color:var(--mute)}
+.pickc{display:flex;gap:6px;flex-wrap:wrap}
+.pickc button{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 10px;display:flex;gap:6px;align-items:center}
+.pickc button.on{border-color:var(--ink);background:var(--fill);font-weight:600}
+.pickc .o{font-family:var(--mono);font-size:11px;background:var(--ink);color:var(--bg);border-radius:5px;padding:0 5px}
+.check{display:flex;gap:8px;align-items:center;font-size:13px}
+.err{color:var(--red);font-size:12.5px;min-height:1em}
+.slotlist{display:grid;gap:6px}
+.slotlist button{border:1px solid var(--line);background:var(--bg);border-radius:9px;padding:9px 12px;text-align:left;display:flex;justify-content:space-between}
+.slotlist button.on{border-color:var(--accent);background:var(--accent-soft)}
+.msg{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:12px;white-space:pre-wrap;font-size:13px}
+.ledger{width:100%;border-collapse:collapse;font-size:13px}
+.ledger th{text-align:left;color:var(--mute);font-weight:500;font-size:12px;padding:6px 8px;border-bottom:1px solid var(--line)}
+.ledger td{padding:9px 8px;border-bottom:1px solid var(--line)}
+.ledger td.r,.ledger th.r{text-align:right;font-variant-numeric:tabular-nums}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat{border:1px solid var(--line);border-radius:12px;padding:12px}
+.stat .k{font-size:11.5px;color:var(--mute)}
+.stat .v{font-size:20px;font-weight:650;margin-top:2px;font-variant-numeric:tabular-nums}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:500;z-index:9;opacity:0;transition:.2s;pointer-events:none}
+.toast.on{opacity:1}
+.lock{max-width:360px;margin:16vh auto;text-align:center;display:grid;gap:12px}
+
+/* phones: rows become cards */
+@media (max-width:1100px){
+  .wrap{padding:14px 16px 60px}
+  .thead{display:none}
+  .tr{grid-template-columns:1fr auto;grid-template-areas:"n a" "w w" "c c" "i i" "l l" "s s";gap:10px;padding:14px 16px}
+  .tr>:nth-child(1){grid-area:n}.tr>:nth-child(2){grid-area:w}.tr>:nth-child(3){grid-area:c}
+  .tr>:nth-child(4){grid-area:i}.tr>:nth-child(5){grid-area:l}.tr>:nth-child(6){grid-area:s}.tr>:nth-child(7){grid-area:a;align-self:start}
+  .acts{flex-wrap:wrap;max-width:120px}
+  .search{flex:1 1 100%}
+}
+@media (max-width:520px){.row2,.row3,.stats{grid-template-columns:1fr}.grp>button span{display:none}.btn span.hide{display:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M8 15h3"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
+  <symbol id="i-screen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-wa" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21l1.6-4.8A8.5 8.5 0 1 1 8 19.6z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.6-2-1-1 .8a4 4 0 0 1-2.2-2.2l.8-1-1-2z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m10 8.5 5 3.5-5 3.5z"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-15-6.7L3 13"/></symbol>
+  <symbol id="i-person" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="6" r="3.2"/><path d="M8 11h8l-1 6h-1.5l-.5 5h-2l-.5-5H9z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-sort" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/></symbol>
+</svg>
+
+<div class="wrap" id="app">
+  <header class="head">
+    <div class="title">
+      <h1 id="deskName">Slot Desk</h1>
+      <div class="sub"><span class="pulse" id="pulse"></span><span id="totals">Loading…</span></div>
+    </div>
+    <div class="tools">
+      <button class="btn icon" id="refresh" title="Refresh"><svg><use href="#i-refresh"/></svg></button>
+      <div class="grp">
+        <button id="openSubs"><svg><use href="#i-tag"/></svg><span>Sub agents</span></button>
+        <button id="openLedger"><svg><use href="#i-book"/></svg><span>Ledger</span></button>
+      </div>
+      <button class="btn primary" id="openNew"><svg><use href="#i-plus"/></svg><span>New client</span></button>
+      <div class="grp theme" id="theme">
+        <button data-t="light" title="Light"><svg><use href="#i-sun"/></svg></button>
+        <button data-t="dark" title="Dark"><svg><use href="#i-moon"/></svg></button>
+        <button data-t="system" title="System"><svg><use href="#i-screen"/></svg></button>
+      </div>
+    </div>
+  </header>
+
+  <div class="searchrow">
+    <label class="search"><svg><use href="#i-search"/></svg><input id="q" placeholder="Search name, file no. or note…" autocomplete="off"></label>
+    <div class="quick">
+      <button data-quick="live"><svg style="color:var(--accent)"><use href="#i-bolt"/></svg>slot open now</button>
+      <span class="sep"></span>
+      <button data-quick="urgent"><svg style="color:var(--red)"><use href="#i-alert"/></svg>urgent</button>
+      <span class="sep"></span>
+      <button data-quick="ending"><svg style="color:var(--amber)"><use href="#i-alert"/></svg>window ending</button>
+    </div>
+  </div>
+
+  <nav class="tabs" id="tabs"></nav>
+
+  <div class="filters">
+    <label class="f">Visa<select id="fVisa"><option value="">All</option></select></label>
+    <label class="f">City<select id="fCity"><option value="">All</option></select></label>
+    <label class="f">Sub agent<select id="fSub"><option value="">All</option></select></label>
+    <span class="spacer"></span>
+    <label class="f"><svg><use href="#i-sort"/></svg><select id="fSort">
+      <option value="start">Window start</option>
+      <option value="end">Window ends soonest</option>
+      <option value="live">Earliest open slot</option>
+      <option value="new">Newest first</option>
+      <option value="name">Name</option>
+    </select></label>
+    <label class="f">Show<select id="fPer"><option>25</option><option>50</option><option>100</option></select></label>
+  </div>
+
+  <div class="table">
+    <div class="thead"><div>Name</div><div>Window</div><div>Cities, in order</div><div>Info</div><div>Open slots in window</div><div>Added</div><div></div></div>
+    <div id="rows"></div>
+  </div>
+  <div class="foot">
+    <span>Clients book in their own visa account. This desk never asks for or stores visa logins.</span>
+    <span class="pager" id="pager"></span>
+  </div>
+</div>
+
+<div class="lock" id="lock" hidden>
+  <h2 style="margin:0">Slot Desk is locked</h2>
+  <p style="margin:0;color:var(--mute)">Enter the desk key.</p>
+  <label class="fl"><input id="keyIn" type="password" autocomplete="current-password"></label>
+  <button class="btn primary" id="keyGo" style="justify-content:center">Open</button>
+</div>
+
+<!-- new / edit -->
+<dialog id="dEdit">
+  <form method="dialog" id="editForm">
+    <div class="dh"><h2 id="editTitle">New client</h2><button class="act" value="cancel" formnovalidate><svg><use href="#i-x"/></svg></button></div>
+    <div class="db">
+      <div class="row2">
+        <label class="fl">Name<input name="name" required maxlength="80" placeholder="As on passport"></label>
+        <label class="fl">WhatsApp number<input name="phone" maxlength="20" placeholder="+91 98…" inputmode="tel"></label>
+      </div>
+      <div class="row3">
+        <label class="fl">Visa<select name="visa" id="eVisa"></select></label>
+        <label class="fl">Type<select name="cat" id="eCat"></select></label>
+        <label class="fl">People<input name="people" type="number" min="1" max="9" value="1"></label>
+      </div>
+      <div class="row2">
+        <label class="fl">Earliest date they can go<input name="start" type="date" required></label>
+        <label class="fl">Latest date<input name="end" type="date" required></label>
+      </div>
+      <div class="fl" style="display:grid;gap:6px">
+        <span style="font-size:12px;color:var(--soft)">Cities: tap in order of preference</span>
+        <div class="row2" style="grid-template-columns:160px 1fr;align-items:start">
+          <select id="eCountry" class="" style="border:1px solid var(--line);background:var(--bg);border-radius:9px;padding:8px 10px"></select>
+          <div class="pickc" id="eCities"></div>
+        </div>
+      </div>
+      <div class="row3">
+        <label class="fl">File no.<input name="ref" maxlength="40" placeholder="VS-101"></label>
+        <label class="fl">Sub agent<input name="sub" maxlength="40" list="subList" placeholder="Optional"></label>
+        <label class="fl">Fee (₹)<input name="fee" type="number" min="0" step="100" placeholder="0"></label>
+      </div>
+      <datalist id="subList"></datalist>
+      <label class="fl">Note<textarea name="note" maxlength="300" placeholder="Anything to remember"></textarea></label>
+      <label class="check"><input type="checkbox" name="urgent"> Urgent (medical, funeral, job start)</label>
+      <div class="err" id="editErr"></div>
+    </div>
+    <div class="df"><button class="btn" value="cancel" formnovalidate>Cancel</button><button class="btn primary" id="editSave" value="save">Save client</button></div>
+  </form>
+</dialog>
+
+<!-- tell client -->
+<dialog id="dTell">
+  <div class="dh"><h2>Tell the client</h2><button class="act" data-close><svg><use href="#i-x"/></svg></button></div>
+  <div class="db">
+    <div class="slotlist" id="tellSlots"></div>
+    <div class="msg" id="tellMsg"></div>
+    <div class="hint" id="tellHint"></div>
+  </div>
+  <div class="df"><button class="btn" id="tellCopy">Copy message</button><a class="btn primary" id="tellWa" target="_blank" rel="noopener"><svg><use href="#i-wa"/></svg>Open WhatsApp</a></div>
+</dialog>
+
+<!-- booked -->
+<dialog id="dBook">
+  <div class="dh"><h2>Mark as booked</h2><button class="act" data-close><svg><use href="#i-x"/></svg></button></div>
+  <div class="db">
+    <div class="hint">Which slot did they book in their account?</div>
+    <div class="slotlist" id="bookSlots"></div>
+    <div class="row2">
+      <label class="fl">City<select id="bookCity"></select></label>
+      <label class="fl">Date<input id="bookDate" type="date"></label>
+    </div>
+    <div class="err" id="bookErr"></div>
+  </div>
+  <div class="df"><button class="btn" data-close>Cancel</button><button class="btn primary" id="bookSave">Mark booked</button></div>
+</dialog>
+
+<!-- sub agents -->
+<dialog id="dSubs" style="width:min(680px,calc(100vw - 24px))">
+  <div class="dh"><h2>Sub agents</h2><button class="act" data-close><svg><use href="#i-x"/></svg></button></div>
+  <div class="db" id="subsBody"></div>
+</dialog>
+
+<!-- ledger -->
+<dialog id="dLedger" style="width:min(760px,calc(100vw - 24px))">
+  <div class="dh"><h2>Ledger</h2><button class="act" data-close><svg><use href="#i-x"/></svg></button></div>
+  <div class="db" id="ledgerBody"></div>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const store = { get(k, d) { try { return localStorage.getItem(k) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+
+// ---------- theme ----------
+function setTheme(t) { document.documentElement.dataset.theme = t; store.set("desk_theme", t); $$("#theme button").forEach((b) => b.classList.toggle("on", b.dataset.t === t)); }
+$$("#theme button").forEach((b) => b.onclick = () => setTheme(b.dataset.t));
+setTheme(store.get("desk_theme", "dark"));
+
+// ---------- state ----------
+const S = { clients: [], version: -1, cities: [], visas: [], cats: [], tab: store.get("desk_tab", "active"), quick: "", page: 0, now: Date.now(), seen: new Set(), first: true };
+const TABS = [
+  ["active", "Active"], ["alerted", "Slot found"], ["watching", "Watching"], ["booked", "Booked"], ["paid", "Paid"], ["paused", "Paused"], ["all", "All"],
+];
+const CODES = { "New Delhi": "DEL", "Mumbai": "BOM", "Chennai": "CHE", "Hyderabad": "HYD", "Kolkata": "KOL" };
+const code = (c) => CODES[c] || c.replace(/[^A-Za-z]/g, "").slice(0, 3).toUpperCase();
+const cityColor = {};
+function colorOf(c) { if (!(c in cityColor)) cityColor[c] = Object.keys(cityColor).length % 7; return "c" + cityColor[c]; }
+["New Delhi", "Hyderabad", "Kolkata", "Mumbai", "Chennai"].forEach(colorOf);
+
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const fmt = (d) => { const [y, m, dd] = d.split("-"); return `${dd} ${MON[+m - 1]} '${y.slice(2)}`; };
+const fmtShort = (d) => { const [, m, dd] = d.split("-"); return `${+dd} ${MON[+m - 1]}`; };
+const days = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
+const today = () => new Date(S.now).toISOString().slice(0, 10);
+function ago(ms) {
+  const s = (S.now - ms) / 1000;
+  if (s < 60) return "just now"; if (s < 3600) return Math.floor(s / 60) + "m"; if (s < 86400) return Math.floor(s / 3600) + "h"; return Math.floor(s / 86400) + "d";
+}
+function stamp(ms) { const d = new Date(ms); return `${d.getDate()} ${MON[d.getMonth()]}, ${d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`; }
+function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), 2200); }
+
+// ---------- api ----------
+async function api(path, opts = {}) {
+  const r = await fetch("/api/desk" + path, { ...opts, headers: { "Content-Type": "application/json", ...(opts.headers || {}) } });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401) { showLock(j.needKey); throw new Error("locked"); }
+  if (!r.ok) throw new Error(j.error || "Something went wrong");
+  return j;
+}
+function showLock(needKey) {
+  $("#app").hidden = true; $("#lock").hidden = false;
+  if (!needKey) { $("#lock p").textContent = "This desk only opens on the computer running the server. Set ADMIN_KEY to open it from anywhere."; $("#keyIn").parentElement.hidden = true; $("#keyGo").hidden = true; }
+}
+$("#keyGo").onclick = () => { document.cookie = "desk_key=" + encodeURIComponent($("#keyIn").value) + ";path=/;max-age=2592000;samesite=strict" + (location.protocol === "https:" ? ";secure" : ""); location.reload(); };
+
+async function load() {
+  try {
+    const j = await api("/clients");
+    $("#pulse").classList.remove("off");
+    S.now = j.now; S.demo = j.demo; S.openSlots = j.openSlots; S.cities = j.cities; S.visas = j.visas; S.cats = j.cats;
+    const fresh = [];
+    for (const c of j.clients) {
+      const sig = c.id + ":" + (c.matches?.[0]?.at || 0);
+      if (!S.seen.has(sig)) { if (!S.first && c.matches?.length) fresh.push(c.id); S.seen.add(sig); }
+    }
+    S.clients = j.clients; S.version = j.version;
+    if (S.first) fillFilters();
+    S.first = false;
+    render(fresh);
+  } catch (e) {
+    if (e.message !== "locked") $("#pulse").classList.add("off");
+  }
+}
+
+// ---------- filters ----------
+function fillFilters() {
+  const opt = (v, t = v) => `<option value="${esc(v)}">${esc(t)}</option>`;
+  $("#fVisa").innerHTML = opt("", "All") + S.visas.map((v) => opt(v)).join("");
+  const cities = [...new Set(S.clients.flatMap((c) => c.cities))].sort();
+  $("#fCity").innerHTML = opt("", "All") + cities.map((c) => opt(c)).join("");
+  refreshSubs();
+  $("#fPer").value = store.get("desk_per", "25");
+}
+function refreshSubs() {
+  const subs = [...new Set(S.clients.map((c) => c.sub).filter(Boolean))].sort();
+  const cur = $("#fSub").value;
+  $("#fSub").innerHTML = `<option value="">All</option><option value="-">Direct (no sub agent)</option>` + subs.map((s) => `<option>${esc(s)}</option>`).join("");
+  $("#fSub").value = cur;
+  $("#subList").innerHTML = subs.map((s) => `<option value="${esc(s)}">`).join("");
+}
+["#fVisa", "#fCity", "#fSub", "#fSort", "#fPer"].forEach((s) => $(s).onchange = () => { S.page = 0; if (s === "#fPer") store.set("desk_per", $(s).value); render(); });
+$("#q").oninput = () => { S.page = 0; render(); };
+$$("[data-quick]").forEach((b) => b.onclick = () => { S.quick = S.quick === b.dataset.quick ? "" : b.dataset.quick; $$("[data-quick]").forEach((x) => x.classList.toggle("on", x.dataset.quick === S.quick)); S.page = 0; render(); });
+
+const isEnding = (c) => c.status !== "booked" && days(today(), c.end) <= 7;
+function inTab(c, t) {
+  switch (t) {
+    case "active": return c.status === "watching" || c.status === "alerted";
+    case "paid": return c.status === "booked" && c.paid;
+    case "booked": return c.status === "booked";
+    case "all": return true;
+    default: return c.status === t;
+  }
+}
+function filtered() {
+  const q = $("#q").value.trim().toLowerCase();
+  const v = $("#fVisa").value, city = $("#fCity").value, sub = $("#fSub").value;
+  let list = S.clients.filter((c) => inTab(c, S.tab)
+    && (!q || (c.name + " " + (c.ref || "") + " " + (c.note || "") + " " + (c.phone || "")).toLowerCase().includes(q))
+    && (!v || c.visa === v) && (!city || c.cities.includes(city))
+    && (!sub || (sub === "-" ? !c.sub : c.sub === sub))
+    && (S.quick !== "live" || c.live.length) && (S.quick !== "urgent" || c.urgent) && (S.quick !== "ending" || isEnding(c)));
+  const by = $("#fSort").value;
+  const key = {
+    start: (c) => c.start, end: (c) => c.end, name: (c) => c.name.toLowerCase(),
+    new: (c) => -c.created, live: (c) => c.live[0]?.date || "9999",
+  }[by];
+  const liveFirst = S.tab === "active" || S.tab === "alerted";
+  list.sort((a, b) => (!!b.urgent - !!a.urgent) || (liveFirst ? (!!b.live.length - !!a.live.length) : 0) || (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0));
+  return list;
+}
+
+// ---------- render ----------
+function render(fresh = []) {
+  const all = S.clients;
+  const live = all.filter((c) => c.live.length && (c.status === "watching" || c.status === "alerted")).length;
+  $("#totals").textContent = `${S.demo ? "TEST MODE (fake slots) · " : ""}${all.length} clients · ${live} with a slot open now · ${S.openSlots} ${S.demo ? "" : "real "}open slots reported · updated ${new Date(S.now).toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" })}`;
+  $("#tabs").innerHTML = TABS.map(([k, t]) => {
+    const n = all.filter((c) => inTab(c, k)).length;
+    return `<button class="tab ${S.tab === k ? "on" : ""}" data-tab="${k}">${t}${n ? `<span class="n">${n}</span>` : ""}</button>`;
+  }).join("");
+  $$("#tabs .tab").forEach((b) => b.onclick = () => { S.tab = b.dataset.tab; store.set("desk_tab", S.tab); S.page = 0; render(); });
+
+  const list = filtered();
+  const per = +$("#fPer").value;
+  const pages = Math.max(1, Math.ceil(list.length / per));
+  S.page = Math.min(S.page, pages - 1);
+  const shown = list.slice(S.page * per, S.page * per + per);
+
+  if (!all.length) {
+    $("#rows").innerHTML = `<div class="empty">No clients yet.<br>Add your first client. The desk watches for real slots in their dates.<br>
+      <button class="btn primary" id="emptyNew"><svg><use href="#i-plus"/></svg>New client</button>${S.demo ? ` <button class="btn" id="emptyDemo">Load demo clients</button>` : ""}</div>`;
+    $("#emptyNew").onclick = () => openEdit();
+    if (S.demo) $("#emptyDemo").onclick = async () => { await api("/demo", { method: "POST" }); toast("Demo clients added"); load(); };
+  } else if (!shown.length) {
+    $("#rows").innerHTML = `<div class="empty">Nobody matches these filters.</div>`;
+  } else {
+    $("#rows").innerHTML = shown.map(rowHTML).join("");
+  }
+  for (const id of fresh) $(`.tr[data-id="${id}"]`)?.classList.add("flash");
+  if (fresh.length) toast(fresh.length === 1 ? "New slot found for a client" : `New slots found for ${fresh.length} clients`);
+
+  $("#pager").innerHTML = list.length > per
+    ? `<button class="btn" ${S.page ? "" : "disabled"} data-pg="-1">‹</button><span>${S.page * per + 1}–${Math.min(list.length, (S.page + 1) * per)} of ${list.length}</span><button class="btn" ${S.page < pages - 1 ? "" : "disabled"} data-pg="1">›</button>`
+    : `${list.length} shown`;
+  $$("[data-pg]").forEach((b) => b.onclick = () => { S.page += +b.dataset.pg; render(); });
+}
+
+function rowHTML(c) {
+  const t = today();
+  const span = days(c.start, c.end);
+  const past = c.end < t;
+  const hot = new Set(c.live.map((m) => m.city));
+  const cities = c.cities.map((x, i) => `<span class="city ${colorOf(x)} ${hot.has(x) && c.status !== "booked" ? "hot" : ""}" title="${esc(x)}${hot.has(x) ? ": slot open" : ""}"><span class="ord">${i + 1}</span>${code(x)}</span>`).join("");
+  let slot;
+  if (c.status === "booked") {
+    slot = `<div class="live"><span class="booked">Booked ${code(c.bookCity)} · ${fmtShort(c.bookDate)}</span>${c.fee ? (c.paid ? `<span class="paid">paid</span>` : `<span class="due">₹${c.fee.toLocaleString("en-IN")} due</span>`) : ""}</div>`;
+  } else if (c.live.length) {
+    const b = c.live[0];
+    slot = `<div class="live"><b>${code(b.city)} · ${fmtShort(b.date)}</b>${c.live.length > 1 ? ` <span class="more">+${c.live.length - 1} more</span>` : ""}</div>` +
+      (c.told ? `<div class="told">Told ${ago(c.told)} ago</div>` : `<div class="told" style="color:var(--accent)">Not told yet</div>`);
+  } else if (c.matches?.length) {
+    slot = `<div class="live"><span class="none">Gone. Last: ${code(c.matches[0].city)} ${fmtShort(c.matches[0].date)}</span></div><div class="told">${ago(c.matches[0].at)} ago</div>`;
+  } else {
+    slot = `<div class="live"><span class="none">${c.status === "paused" ? "Paused" : "Watching…"}</span></div>`;
+  }
+  const acts = [];
+  if (c.status !== "booked") {
+    acts.push(`<button class="act ${c.live.length ? "go" : ""}" data-do="tell" title="${c.live.length ? "Tell the client" : "No slot open right now"}" ${c.live.length ? "" : "disabled style='opacity:.35;cursor:default'"}><svg><use href="#i-wa"/></svg></button>`);
+    acts.push(`<button class="act" data-do="book" title="Mark booked"><svg><use href="#i-check"/></svg></button>`);
+    acts.push(c.status === "paused"
+      ? `<button class="act" data-do="resume" title="Resume"><svg><use href="#i-play"/></svg></button>`
+      : `<button class="act" data-do="pause" title="Pause"><svg><use href="#i-pause"/></svg></button>`);
+  } else {
+    acts.push(c.fee ? `<button class="act" data-do="${c.paid ? "unpaid" : "paid"}" title="${c.paid ? "Mark unpaid" : "Mark paid"}" style="font-weight:700;font-size:13px;width:27px">₹</button>` : "");
+    acts.push(`<button class="act" data-do="unbook" title="Not booked after all"><svg><use href="#i-undo"/></svg></button>`);
+  }
+  acts.push(`<button class="act" data-do="edit" title="Edit"><svg><use href="#i-edit"/></svg></button>`);
+  acts.push(`<button class="act" data-do="del" title="Delete"><svg><use href="#i-trash"/></svg></button>`);
+  return `<div class="tr" data-id="${c.id}">
+    <div>
+      <div class="name"><span class="dotst ${c.status}"></span>${esc(c.name)}${c.urgent ? `<span class="urgent">URGENT</span>` : ""}${c.sub ? `<span class="pill" title="Sub agent"><svg style="width:11px;height:11px"><use href="#i-tag"/></svg>${esc(c.sub)}</span>` : ""}</div>
+      <div class="ref">${esc(c.ref || "")}${c.phone ? (c.ref ? " · " : "") + esc(c.phone) : ""}</div>
+      ${c.note ? `<div class="note" title="${esc(c.note)}">${esc(c.note)}</div>` : `<button class="addnote" data-do="edit">+ note</button>`}
+    </div>
+    <div>
+      <div class="win"><span class="d ${past ? "past" : ""}">${fmt(c.start)}</span><span class="gap">→ ${span}d →</span><span class="d end ${past ? "past" : ""}">${fmt(c.end)}</span></div>
+      ${past && c.status !== "booked" ? `<div class="ending">Window has passed</div>` : isEnding(c) ? `<div class="ending">Ends in ${days(t, c.end)}d</div>` : ""}
+    </div>
+    <div><div class="cities">${cities}</div></div>
+    <div class="info">${c.people}<svg style="width:12px;height:12px"><use href="#i-person"/></svg><span class="visa">${esc(c.visa)}</span>${c.cat === "Dropbox" ? `<span class="cat">Dropbox</span>` : ""}</div>
+    <div>${slot}</div>
+    <div class="sub">${stamp(c.created)}</div>
+    <div class="acts">${acts.join("")}</div>
+  </div>`;
+}
+
+// ---------- row actions ----------
+$("#rows").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-do]"); if (!b || b.disabled) return;
+  const c = S.clients.find((x) => x.id === b.closest(".tr").dataset.id); if (!c) return;
+  const d = b.dataset.do;
+  if (d === "edit") return openEdit(c);
+  if (d === "tell") return openTell(c);
+  if (d === "book") return openBook(c);
+  if (d === "del") {
+    if (!confirm(`Delete ${c.name}? This can't be undone.`)) return;
+    await api("/clients/" + c.id, { method: "DELETE" }); toast("Deleted"); return load();
+  }
+  try { await api(`/clients/${c.id}/action`, { method: "POST", body: JSON.stringify({ do: d }) }); } catch (err) { return toast(err.message); }
+  toast({ pause: "Paused", resume: "Watching again", paid: "Marked paid", unpaid: "Marked unpaid", unbook: "Back to watching" }[d] || "Done");
+  load();
+});
+$$("[data-close]").forEach((b) => b.onclick = () => b.closest("dialog").close());
+
+// ---------- new / edit ----------
+let editing = null, picked = [];
+function openEdit(c = null) {
+  editing = c; const f = $("#editForm");
+  f.reset(); $("#editErr").textContent = "";
+  $("#editTitle").textContent = c ? "Edit client" : "New client";
+  $("#eVisa").innerHTML = S.visas.map((v) => `<option>${esc(v)}</option>`).join("");
+  $("#eCat").innerHTML = S.cats.map((v) => `<option value="${esc(v)}">${v === "Regular" ? "Interview" : "Dropbox"}</option>`).join("");
+  $("#eCountry").innerHTML = S.cities.map((x) => `<option value="${x.cc}">${esc(x.country)}</option>`).join("");
+  const t = today(), later = new Date(Date.parse(t) + 30 * 864e5).toISOString().slice(0, 10);
+  const v = c || { visa: "B1/B2", cat: "Regular", people: 1, start: t, end: later, cc: "IN", cities: [] };
+  for (const k of ["name", "phone", "ref", "visa", "cat", "people", "start", "end", "fee", "note"]) if (f.elements[k]) f.elements[k].value = v[k] ?? "";
+  f.elements.sub.value = v.sub || ""; f.elements.urgent.checked = !!v.urgent;
+  if (!v.fee) f.elements.fee.value = "";
+  $("#eCountry").value = v.cc; picked = [...v.cities]; drawCities();
+  $("#dEdit").showModal();
+}
+$("#eCountry").onchange = () => { picked = []; drawCities(); };
+function drawCities() {
+  const cc = $("#eCountry").value, list = S.cities.find((x) => x.cc === cc)?.cities || [];
+  $("#eCities").innerHTML = list.map((x) => { const i = picked.indexOf(x); return `<button type="button" class="${i >= 0 ? "on" : ""}" data-c="${esc(x)}">${i >= 0 ? `<span class="o">${i + 1}</span>` : ""}${esc(x)}</button>`; }).join("");
+  $$("#eCities button").forEach((b) => b.onclick = () => { const x = b.dataset.c; picked = picked.includes(x) ? picked.filter((y) => y !== x) : [...picked, x]; drawCities(); });
+}
+$("#editForm").addEventListener("submit", async (e) => {
+  if (e.submitter?.value !== "save") return;
+  e.preventDefault();
+  const f = e.target, el = f.elements;
+  const body = { id: editing?.id || "", name: el.name.value, phone: el.phone.value, ref: el.ref.value, visa: el.visa.value, cat: el.cat.value,
+    people: +el.people.value || 1, start: el.start.value, end: el.end.value, cc: $("#eCountry").value, cities: picked,
+    sub: el.sub.value, fee: +el.fee.value || 0, note: el.note.value, urgent: el.urgent.checked, status: editing?.status || "watching" };
+  try { await api("/clients", { method: "POST", body: JSON.stringify(body) }); } catch (err) { $("#editErr").textContent = err.message; return; }
+  $("#dEdit").close(); toast(editing ? "Saved" : "Client added. Watching for slots."); await load(); refreshSubs();
+});
+$("#openNew").onclick = () => openEdit();
+
+// ---------- tell the client ----------
+let telling = null, tellPick = 0;
+function message(c, m) {
+  const first = c.name.split(" ")[0];
+  return `Hi ${first}, a ${c.visa} ${c.cat === "Dropbox" ? "dropbox" : "interview"} slot just opened in ${m.city} on ${fmt(m.date)}. It is inside your dates.\n\nLog in to your visa account now and book it yourself. Slots like this go in minutes.\n\nReply here once it's booked.`;
+}
+function openTell(c) {
+  telling = c; tellPick = 0; drawTell(); $("#dTell").showModal();
+}
+function drawTell() {
+  const c = telling, m = c.live[tellPick];
+  $("#tellSlots").innerHTML = c.live.slice(0, 5).map((s, i) => `<button class="${i === tellPick ? "on" : ""}" data-i="${i}"><span>${esc(s.city)} · ${fmt(s.date)}</span><span class="hint">${c.cities.indexOf(s.city) + 1}${["st", "nd", "rd"][c.cities.indexOf(s.city)] || "th"} choice</span></button>`).join("");
+  $$("#tellSlots button").forEach((b) => b.onclick = () => { tellPick = +b.dataset.i; drawTell(); });
+  const text = message(c, m);
+  $("#tellMsg").textContent = text;
+  const num = (c.phone || "").replace(/\D/g, "");
+  const wa = num ? `https://wa.me/${num.length === 10 ? "91" + num : num}?text=${encodeURIComponent(text)}` : "";
+  $("#tellWa").hidden = !wa; if (wa) $("#tellWa").href = wa;
+  $("#tellHint").textContent = wa ? "" : "No WhatsApp number saved. Copy the message and send it yourself.";
+}
+async function markTold() { try { await api(`/clients/${telling.id}/action`, { method: "POST", body: JSON.stringify({ do: "told" }) }); load(); } catch {} }
+$("#tellWa").onclick = () => { markTold(); setTimeout(() => $("#dTell").close(), 300); };
+$("#tellCopy").onclick = async () => { try { await navigator.clipboard.writeText($("#tellMsg").textContent); toast("Copied"); } catch { toast("Select the text and copy it"); } markTold(); };
+
+// ---------- booked ----------
+let booking = null;
+function openBook(c) {
+  booking = c; $("#bookErr").textContent = "";
+  const opts = [...c.live, ...(c.matches || [])].filter((m, i, a) => a.findIndex((x) => x.city === m.city && x.date === m.date) === i).slice(0, 5);
+  $("#bookSlots").innerHTML = opts.map((m) => `<button data-c="${esc(m.city)}" data-d="${m.date}"><span>${esc(m.city)} · ${fmt(m.date)}</span><span class="hint">${c.live.some((x) => x.city === m.city && x.date === m.date) ? "open now" : "seen earlier"}</span></button>`).join("");
+  $("#bookSlots").hidden = !opts.length;
+  $("#bookCity").innerHTML = c.cities.map((x) => `<option>${esc(x)}</option>`).join("");
+  $("#bookDate").value = opts[0]?.date || c.start; if (opts[0]) $("#bookCity").value = opts[0].city;
+  $$("#bookSlots button").forEach((b) => b.onclick = () => { $$("#bookSlots button").forEach((x) => x.classList.toggle("on", x === b)); $("#bookCity").value = b.dataset.c; $("#bookDate").value = b.dataset.d; });
+  $("#bookSlots button")?.classList.add("on");
+  $("#dBook").showModal();
+}
+$("#bookSave").onclick = async () => {
+  try { await api(`/clients/${booking.id}/action`, { method: "POST", body: JSON.stringify({ do: "booked", city: $("#bookCity").value, date: $("#bookDate").value }) }); }
+  catch (err) { $("#bookErr").textContent = err.message; return; }
+  $("#dBook").close(); toast(`${booking.name.split(" ")[0]} is booked 🎉`); load();
+};
+
+// ---------- sub agents ----------
+const rs = (n) => "₹" + n.toLocaleString("en-IN");
+$("#openSubs").onclick = () => {
+  const groups = {};
+  for (const c of S.clients) { const k = c.sub || "Direct"; (groups[k] ||= []).push(c); }
+  const rows = Object.entries(groups).sort((a, b) => b[1].length - a[1].length).map(([k, cs]) => {
+    const booked = cs.filter((c) => c.status === "booked");
+    const due = booked.filter((c) => !c.paid).reduce((s, c) => s + (c.fee || 0), 0);
+    const got = booked.filter((c) => c.paid).reduce((s, c) => s + (c.fee || 0), 0);
+    return `<tr><td>${esc(k)}</td><td class="r">${cs.length}</td><td class="r">${cs.filter((c) => c.status === "watching" || c.status === "alerted").length}</td><td class="r">${booked.length}</td><td class="r">${rs(got)}</td><td class="r" style="color:var(--amber)">${rs(due)}</td>
+      <td class="r"><button class="btn" data-sub="${esc(k)}" style="padding:4px 9px">View</button></td></tr>`;
+  }).join("");
+  $("#subsBody").innerHTML = S.clients.length ? `<table class="ledger"><tr><th>Sub agent</th><th class="r">Clients</th><th class="r">Active</th><th class="r">Booked</th><th class="r">Collected</th><th class="r">Due</th><th></th></tr>${rows}</table>
+    <div class="hint">Add a sub agent by typing their name on a client.</div>` : `<div class="hint">No clients yet.</div>`;
+  $$("#subsBody [data-sub]").forEach((b) => b.onclick = () => { $("#fSub").value = b.dataset.sub === "Direct" ? "-" : b.dataset.sub; S.tab = "all"; S.page = 0; $("#dSubs").close(); render(); });
+  $("#dSubs").showModal();
+};
+
+// ---------- ledger ----------
+$("#openLedger").onclick = drawLedger;
+function drawLedger() {
+  const booked = S.clients.filter((c) => c.status === "booked").sort((a, b) => b.bookedAt - a.bookedAt);
+  const got = booked.filter((c) => c.paid).reduce((s, c) => s + (c.fee || 0), 0);
+  const due = booked.filter((c) => !c.paid).reduce((s, c) => s + (c.fee || 0), 0);
+  const ttb = booked.map((c) => (c.bookedAt - c.created) / 864e5).filter((x) => x > 0);
+  const avg = ttb.length ? (ttb.reduce((a, b) => a + b, 0) / ttb.length) : 0;
+  $("#ledgerBody").innerHTML = `<div class="stats"><div class="stat"><div class="k">Collected</div><div class="v" style="color:var(--accent)">${rs(got)}</div></div>
+    <div class="stat"><div class="k">Due</div><div class="v" style="color:var(--amber)">${rs(due)}</div></div>
+    <div class="stat"><div class="k">Booked · avg days to book</div><div class="v">${booked.length} · ${avg ? avg.toFixed(1) : "–"}</div></div></div>
+    ${booked.length ? `<table class="ledger"><tr><th>Client</th><th>Slot</th><th>Sub agent</th><th class="r">Fee</th><th class="r"></th></tr>
+    ${booked.map((c) => `<tr><td>${esc(c.name)}<div class="ref">${esc(c.ref || "")}</div></td><td>${esc(c.bookCity)} · ${fmt(c.bookDate)}</td><td>${esc(c.sub || "Direct")}</td><td class="r">${c.fee ? rs(c.fee) : "–"}</td>
+      <td class="r">${c.fee ? `<button class="btn" data-pay="${c.id}" data-v="${c.paid ? "unpaid" : "paid"}" style="padding:4px 9px">${c.paid ? "✓ Paid" : "Mark paid"}</button>` : ""}</td></tr>`).join("")}</table>` : `<div class="hint">Nothing booked yet.</div>`}`;
+  $$("#ledgerBody [data-pay]").forEach((b) => b.onclick = async () => { await api(`/clients/${b.dataset.pay}/action`, { method: "POST", body: JSON.stringify({ do: b.dataset.v }) }); await load(); drawLedger(); });
+  if (!$("#dLedger").open) $("#dLedger").showModal();
+}
+
+$("#refresh").onclick = () => { load(); toast("Refreshed"); };
+load();
+setInterval(() => { if (!document.hidden && !document.querySelector("dialog[open]")) load(); }, 4000);
+</script>
+</body>
+</html>

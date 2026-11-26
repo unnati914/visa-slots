@@ -1,4 +1,4 @@
-// Runs in the page itself on usvisascheduling.com. It does not send any requests of
+// Runs in the page itself on the visa site (AIS or usvisascheduling.com). It does not send any requests of
 // its own: it only looks at the calendar responses the site already loads for you,
 // and passes any appointment dates to the extension.
 (() => {

@@ -43,7 +43,7 @@ ul{margin:0;padding-left:18px;color:var(--soft);display:grid;gap:6px}
 <div class="wrap">
   <a class="back" href="/">← Slots</a>
   <h1>Run the agent in your visa tab</h1>
-  <p class="lede">No extension, no app. A bookmark runs the agent inside your logged-in visa account, checks every consulate for you, alerts you, and shares the dates here for everyone.</p>
+  <p class="lede">No extension, no app. A bookmark runs the agent inside your logged-in visa account, reads the dates your visa page shows you when you check it yourself, alerts you, and shares them here for everyone.</p>
 
   <figure class="demo">
     <video src="/media/agent-demo.mp4" poster="/media/agent-demo.jpg" autoplay muted loop playsinline controls preload="metadata"></video>
@@ -57,7 +57,7 @@ ul{margin:0;padding-left:18px;color:var(--soft);display:grid;gap:6px}
         <a class="bm wait" id="bm" href="#" onclick="event.preventDefault();alert('Drag this button to your bookmarks bar, then click it on your visa site.')">Visa agent</a>
         <div class="note">No bookmarks bar? Press Ctrl+Shift+B (Cmd+Shift+B on Mac).</div></li>
       <li><b>Log in to your visa account</b> (ais.usvisa-info.com or usvisascheduling.com) and open the appointment or reschedule page, where you choose a consulate.</li>
-      <li><b>Click the bookmark.</b> A small panel opens in the corner. Choose your visa type and press <b>Start</b>.</li>
+      <li><b>Click the bookmark.</b> A small panel opens in the corner. Choose your visa type and press <b>Start sharing</b>. Then pick a consulate on the page as you normally do.</li>
       <li><b>Keep that tab open.</b> You can use other tabs. If you reload or get signed out, log in again and click the bookmark again.</li>
     </ol>
   </div>
@@ -69,14 +69,15 @@ ul{margin:0;padding-left:18px;color:var(--soft);display:grid;gap:6px}
       <li>Bookmark any page, then edit that bookmark: name it <b>Visa agent</b> and paste the copied text as its address.</li>
       <li>On your visa appointment page, run it. <b>Chrome:</b> type “Visa agent” in the address bar and tap the bookmark. <b>Safari:</b> open Bookmarks and tap it.</li>
     </ol>
-    <p class="note">Phones pause pages in the background, so checks only run while the visa tab is on screen. A computer works better for leaving it running.</p>
+    <p class="note">Phones pause pages in the background, so dates are shared only while the visa tab is on screen.</p>
   </div>
 
   <div class="card">
     <h2>Good to know</h2>
     <ul>
       <li>It never logs in or solves a CAPTCHA. You log in yourself; it works inside that session.</li>
-      <li>It does what you would do by hand: picks each consulate in the dropdown, a few seconds apart, every 10 minutes by default (5 at least).</li>
+      <li>It sends <b>no requests of its own</b> to the visa site. It only shares the calendar the page already loaded for you, so it can't get you rate limited (Cloudflare error 1015).</li>
+      <li>If you ever see error 1015, close the tab and wait at least an hour. Don't keep refreshing.</li>
       <li>You get a sound, a browser notification and a flashing tab title when an earlier date opens. Turn on alerts on the <a href="/#alerts">Alerts tab</a> to also get them on your phone.</li>
       <li>Its dates show here as <b>Verified</b>, because they come straight from the booking site.</li>
       <li>Your settings stay in your browser. Nothing about your account is sent, only consulate names and open dates.</li>

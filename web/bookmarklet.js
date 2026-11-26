@@ -22,15 +22,18 @@
   const s = { visa: "F1/M1", cat: "Regular", cc: "IN", alertBefore: "", minutes: 10, best: {}, ...saved };
   const save = () => store.set(s);
 
-  // ---------- usvisascheduling.com: watch the calendar responses the page loads ----------
-  const listeners = new Set();
-  let lastCapture = null;
-  if (SYSTEM === "cgi") {
+  // ---------- watch the calendar responses the page loads when YOU pick a consulate ----------
+  // The agent sends no requests of its own to the visa site.
+  const seen = new Map(); // city -> {dates, at}
+  let sendSoon = null;
+  {
     const emit = (url, data) => {
       const dates = VSA.extractDates(data);
       if (!VSA.looksLikeSlotUrl(url) && !dates.length) return;
-      lastCapture = { dates, label: selectedLabel(), at: Date.now() };
-      for (const fn of [...listeners]) fn(lastCapture);
+      const city = selectedLabel();
+      if (!city) return;
+      seen.set(city, { dates, at: Date.now() });
+      if (running) { clearTimeout(sendSoon); sendSoon = setTimeout(runCheck, 1500); }
     };
     const parse = (t) => { try { return JSON.parse(t); } catch { return null; } };
     const origFetch = window.fetch;
@@ -56,7 +59,7 @@
   }
 
   function postSelect() {
-    const known = document.querySelector("#post_select, select[name*='post' i], select[id*='post' i], select[id*='consul' i]");
+    const known = document.querySelector("#appointments_consulate_appointment_facility_id, #post_select, select[name*='post' i], select[id*='post' i], select[id*='consul' i]");
     if (known) return known;
     return [...document.querySelectorAll("select")].find((el) => {
       const opts = [...el.options].filter((o) => o.value);
@@ -67,61 +70,19 @@
     const el = postSelect();
     return el && el.selectedIndex >= 0 ? el.options[el.selectedIndex].textContent.trim() : "";
   }
-  function waitForCapture(ms) {
-    return new Promise((resolve) => {
-      const fn = (cap) => { listeners.delete(fn); clearTimeout(t); resolve(cap); };
-      const t = setTimeout(() => { listeners.delete(fn); resolve(null); }, ms);
-      listeners.add(fn);
-    });
+  function blocked() {
+    const t = (document.title + " " + (document.body ? document.body.innerText : "").slice(0, 2000)).toLowerCase();
+    return /error 10(15|20|06|07|08)|you are being rate limited|access denied|too many requests/.test(t);
   }
-
-  async function checkCGI() {
-    if (/sign-?in|login|account\/log/i.test(location.pathname) || document.querySelector("input[type=password]")) {
-      return { signedOut: true, error: "Signed out. Log in again, open the scheduling page, and click the bookmark." };
+  function collect() {
+    if (blocked()) return { blocked: true, error: "The visa site blocked this connection (rate limit). Close the tab and wait at least an hour. Don't keep refreshing." };
+    if (/sign-?in|login|account\/log|users\/sign_in/i.test(location.pathname) || document.querySelector("input[type=password]")) {
+      return { signedOut: true, error: "Signed out. Log in again when you want to check." };
     }
-    const sel = postSelect();
-    const posts = [];
-    if (sel) {
-      const opts = [...sel.options].filter((o) => o.value);
-      for (let i = 0; i < opts.length && running; i++) {
-        if (i > 0) await VSA.sleep(VSA.jitter(3000, 6000));
-        say(`Checking ${opts[i].textContent.trim()} (${i + 1} of ${opts.length})`);
-        const wait = waitForCapture(12000);
-        sel.value = opts[i].value;
-        sel.dispatchEvent(new Event("input", { bubbles: true }));
-        sel.dispatchEvent(new Event("change", { bubbles: true }));
-        const cap = await wait;
-        if (cap) posts.push({ city: opts[i].textContent.trim(), dates: cap.dates });
-      }
-      if (posts.length) return { cc: s.cc, posts };
-    }
-    if (lastCapture && Date.now() - lastCapture.at < 30 * 60 * 1000) return { cc: s.cc, posts: [{ city: lastCapture.label, dates: lastCapture.dates }] };
-    return { error: "No calendar seen yet. Open the appointment page and pick a consulate once, so the agent can learn the page." };
-  }
-
-  // ---------- ais.usvisa-info.com: ask for each consulate's calendar, like the page does ----------
-  async function checkAIS() {
-    const info = VSA.parseAisUrl(location.href);
-    if (!info) return { error: "Open the Reschedule Appointment page of your account, then click the bookmark there." };
-    const sel = document.querySelector("#appointments_consulate_appointment_facility_id");
-    if (!sel) return { cc: info.cc, error: "Consulate dropdown not found. Open the Reschedule Appointment page." };
-    const fac = [...sel.options].filter((o) => o.value).map((o) => ({ id: o.value, city: o.textContent.trim() }));
-    const posts = [];
-    for (let i = 0; i < fac.length && running; i++) {
-      if (i > 0) await VSA.sleep(VSA.jitter(3000, 7000));
-      say(`Checking ${fac[i].city} (${i + 1} of ${fac.length})`);
-      let res;
-      try {
-        res = await fetch(VSA.aisDaysUrl(info, fac[i].id), { credentials: "same-origin", headers: { Accept: "application/json", "X-Requested-With": "XMLHttpRequest" } });
-      } catch (e) {
-        return { cc: info.cc, posts, error: "Network error: " + e.message };
-      }
-      const type = res.headers.get("content-type") || "";
-      if (res.status === 401 || res.redirected || !type.includes("json")) return { cc: info.cc, posts, signedOut: true, error: "Signed out. Log in again, reopen the appointment page, and click the bookmark." };
-      if (res.status === 429) return { cc: info.cc, posts, error: "The site says too many requests. Use a longer interval." };
-      posts.push({ city: fac[i].city, dates: VSA.extractDates(await res.json().catch(() => null)) });
-    }
-    return { cc: info.cc, posts };
+    const info = SYSTEM === "ais" ? VSA.parseAisUrl(location.href) : null;
+    const fresh = [...seen].filter(([, v]) => Date.now() - v.at < 30 * 60 * 1000);
+    seen.clear();
+    return { cc: info ? info.cc : s.cc, posts: fresh.map(([city, v]) => ({ city, dates: v.dates })) };
   }
 
   // ---------- sending to the dashboard ----------
@@ -174,35 +135,27 @@
     save();
   }
 
-  // ---------- loop ----------
-  let running = false, busy = false, timer = null, nextAt = 0;
+  // ---------- sharing ----------
+  let running = false, busy = false;
   async function runCheck() {
     if (busy) return;
     busy = true;
     try {
-      const r = SYSTEM === "ais" ? await checkAIS() : await checkCGI();
+      const r = collect();
       const cc = (r.cc || s.cc || "").toUpperCase();
       if (r.posts && r.posts.length) {
         renderResults(cc, r.posts);
         alertIfBetter(cc, r.posts);
         try {
-          const body = await send({ agent: "vsa-bookmarklet/1", via: "extension", system: SYSTEM, cc, visa: s.visa, cat: s.cat, checkedAt: Date.now(), posts: r.posts });
-          say(body.rejected && body.rejected.length ? `Sent. Dashboard didn't recognise: ${body.rejected.join(", ")}` : "Sent to dashboard ✓");
+          const body = await send({ agent: "vsa-bookmarklet/2", via: "extension", system: SYSTEM, cc, visa: s.visa, cat: s.cat, checkedAt: Date.now(), posts: r.posts });
+          say(body.rejected && body.rejected.length ? `Sent. Dashboard didn't recognise: ${body.rejected.join(", ")}` : `Shared ${r.posts.map((p) => p.city).join(", ")} ✓`);
         } catch (e) { say(e.message, true); }
-      }
+      } else if (!r.error) say("Sharing is on. Pick a consulate on the page as you normally do.");
       if (r.error) say(r.error, true);
-      if (r.signedOut) { notify("Visa agent paused", "You were signed out. Log in again and click the bookmark."); stop(); }
+      if (r.blocked || r.signedOut) stop();
     } finally {
       busy = false;
-      if (running) schedule();
     }
-  }
-  function schedule() {
-    clearTimeout(timer);
-    const mins = Math.max(5, Number(s.minutes) || 10);
-    const ms = mins * 60000 * VSA.jitter(0.9, 1.1);
-    nextAt = Date.now() + ms;
-    timer = setTimeout(runCheck, ms);
   }
   function start() {
     readForm();
@@ -210,7 +163,7 @@
     beep(); // unlocks sound while we still have your click
     running = true; renderState(); runCheck();
   }
-  function stop() { running = false; clearTimeout(timer); nextAt = 0; renderState(); }
+  function stop() { running = false; clearTimeout(sendSoon); renderState(); }
 
   // ---------- panel ----------
   const root = document.createElement("div");
@@ -256,43 +209,41 @@
   ui.cat = el("select", {}, [opt("Regular", "Interview"), opt("Dropbox", "Dropbox")]);
   ui.cc = el("input", { maxlength: "2", placeholder: "IN" });
   ui.before = el("input", { type: "date" });
-  ui.minutes = el("select", {}, [5, 10, 15, 20, 30].map((m) => opt(String(m), `Every ${m} min`)));
   ui.go = el("button", { class: "btn" });
-  ui.now = el("button", { class: "btn ghost", text: "Check now" });
+  ui.now = el("button", { class: "btn ghost", text: "Send now" });
   ui.msg = el("div", { class: "msg" });
   ui.next = el("div", { class: "note" });
   ui.res = el("div", { class: "res" });
   ui.body = el("div", { class: "b" }, [
     el("div", { class: "row" }, [el("label", {}, ["Visa", ui.visa]), el("label", {}, ["Appointment", ui.cat])]),
     el("div", { class: "row" }, [
-      SYSTEM === "cgi" ? el("label", {}, ["Country code", ui.cc]) : el("label", {}, ["Check", ui.minutes]),
+      SYSTEM === "cgi" ? el("label", {}, ["Country code", ui.cc]) : el("span"),
       el("label", {}, ["Alert if before", ui.before]),
     ]),
-    SYSTEM === "cgi" ? el("label", {}, ["Check", ui.minutes]) : "",
     el("div", { class: "acts" }, [ui.go, ui.now]),
     ui.msg, ui.res, ui.next,
-    el("div", { class: "note", text: "Keep this tab open. Reloading or leaving the page stops the agent: click the bookmark again." }),
+    el("div", { class: "note", text: "Pick a consulate on the page as you normally do. The dates the page shows you are shared. This sends no extra requests to the visa site. Reloading the page stops it: click the bookmark again." }),
   ]);
   sh.append(el("div", { class: "p" }, [el("div", { class: "h" }, [ui.dot, el("span", { text: "Visa slot agent" }), ui.min]), ui.body]));
   document.documentElement.append(root);
 
-  ui.visa.value = s.visa; ui.cat.value = s.cat; ui.cc.value = s.cc; ui.before.value = s.alertBefore || ""; ui.minutes.value = String(s.minutes);
+  ui.visa.value = s.visa; ui.cat.value = s.cat; ui.cc.value = s.cc; ui.before.value = s.alertBefore || "";
   function readForm() {
     s.visa = ui.visa.value; s.cat = ui.cat.value; s.cc = (ui.cc.value || "IN").trim().toUpperCase().slice(0, 2);
-    s.alertBefore = ui.before.value; s.minutes = Number(ui.minutes.value) || 10; save();
+    s.alertBefore = ui.before.value; save();
   }
-  [ui.visa, ui.cat, ui.cc, ui.before, ui.minutes].forEach((n) => n.addEventListener("change", () => { readForm(); if (running) schedule(); }));
+  [ui.visa, ui.cat, ui.cc, ui.before].forEach((n) => n.addEventListener("change", readForm));
   ui.go.onclick = () => (running ? stop() : start());
-  ui.now.onclick = () => { readForm(); if (!busy) { clearTimeout(timer); runCheck(); } };
+  ui.now.onclick = () => { readForm(); runCheck(); };
   ui.min.onclick = () => { ui.body.hidden = !ui.body.hidden; ui.min.textContent = ui.body.hidden ? "+" : "–"; };
 
 
   function say(text, err) { ui.msg.textContent = text; ui.msg.className = "msg" + (err ? " err" : ""); }
   function renderState() {
     ui.dot.className = "dot" + (running ? " on" : "");
-    ui.go.textContent = running ? "Stop" : "Start";
+    ui.go.textContent = running ? "Stop sharing" : "Start sharing";
     ui.go.className = "btn" + (running ? " ghost" : "");
-    if (!running) say(ui.msg.textContent || "Pick your visa and press Start.");
+    if (!running) say(ui.msg.textContent || (blocked() ? "The visa site has blocked this connection for now. Close the tab and wait at least an hour." : "Pick your visa and press Start sharing."));
   }
   function renderResults(cc, posts) {
     ui.res.replaceChildren(...posts.map((p) => el("div", { class: "r" }, [
@@ -300,9 +251,6 @@
       p.dates.length ? el("span", { class: "open", text: `${p.dates[0]} · ${p.dates.length} date${p.dates.length === 1 ? "" : "s"}` }) : el("span", { class: "none", text: "nothing open" }),
     ])));
   }
-  setInterval(() => {
-    ui.next.textContent = running && nextAt && !busy ? `Next check in ${Math.max(0, Math.round((nextAt - Date.now()) / 60000))} min · ${new Date().toLocaleTimeString()}` : "";
-  }, 5000);
   renderState();
 
   window.__vsaAgent = { show() { root.style.display = ""; ui.body.hidden = false; }, stop, start };

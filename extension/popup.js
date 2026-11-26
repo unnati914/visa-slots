@@ -38,10 +38,10 @@ $("enabled").onchange = save;
 $("prepare").onchange = save;
 $("now").onclick = async () => {
   await save();
-  $("now").textContent = "Checking...";
+  $("now").textContent = "Sending...";
   $("now").disabled = true;
   const st = await chrome.runtime.sendMessage({ type: "check-now" });
-  $("now").textContent = "Check now";
+  $("now").textContent = "Send now";
   $("now").disabled = false;
   if (st && !st.busy) render(st);
 };

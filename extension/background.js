@@ -1,5 +1,6 @@
-// The agent loop. Every N minutes: find your open visa tabs, ask them for slots,
-// send the slots to the dashboard server, and alert you when an earlier date opens.
+// Collects the calendars your visa tab already loaded (you picked a consulate yourself),
+// sends them to the dashboard server, and alerts you when an earlier date opens.
+// Nothing here makes a request to the visa site.
 const AIS_TABS = "https://ais.usvisa-info.com/*/niv/schedule/*/appointment*";
 const CGI_TABS = "https://www.usvisascheduling.com/*";
 const DEFAULTS = { enabled: true, server: "http://localhost:8080", country: "IN", city: "", visa: "B1/B2", cat: "Regular", minutes: 10, alertBefore: "2026-12-30", prepare: false };
@@ -16,13 +17,15 @@ chrome.runtime.onInstalled.addListener(schedule);
 chrome.runtime.onStartup.addListener(schedule);
 chrome.alarms.onAlarm.addListener((a) => a.name === "check" && runCheck());
 chrome.runtime.onMessage.addListener((msg, _s, reply) => {
+  if (msg?.type === "captured") { clearTimeout(soon); soon = setTimeout(runCheck, 1500); return; }
+  if (msg?.type === "blocked") { notify("blocked", "Visa site blocked this connection", "Rate limit (error 1015). Close the visa tab and wait at least an hour before you log in again. Don't keep refreshing."); return; }
   if (msg?.type === "check-now") runCheck().then(reply);
   else if (msg?.type === "settings-changed") schedule().then(() => reply(true));
   else return;
   return true;
 });
 
-let running = false;
+let running = false, soon = null;
 async function runCheck() {
   if (running) return { busy: true };
   running = true;
@@ -31,24 +34,25 @@ async function runCheck() {
     const tabs = [...(await chrome.tabs.query({ url: AIS_TABS })), ...(await chrome.tabs.query({ url: CGI_TABS }))];
     const status = { at: Date.now(), results: [], problems: [] };
     if (!tabs.length) {
-      status.problems.push("No visa tab open. Log in to your visa account and keep the appointment page open in a tab.");
+      status.problems.push("No visa tab open. When you check your visa account yourself, the dates you see are shared.");
     }
     for (const tab of tabs) {
       chrome.tabs.update(tab.id, { autoDiscardable: false }).catch(() => {});
       let r;
       try {
-        r = await chrome.tabs.sendMessage(tab.id, { type: "check", city: s.city });
+        r = await chrome.tabs.sendMessage(tab.id, { type: "check" });
       } catch {
         status.problems.push("Reload the visa tab once so the agent can attach to it.");
         continue;
       }
       if (!r) continue;
       if (r.error) status.problems.push(r.error);
+      if (r.blocked) notify("blocked", "Visa site blocked this connection", "Rate limit (error 1015). Close the visa tab and wait at least an hour. Don't keep refreshing.");
       if (r.signedOut) notify("signed-out", "Visa agent paused", "You were signed out. Log in again so the agent can keep checking.");
       if (!r.posts?.length) continue;
 
       const cc = (r.cc || s.country || "").toUpperCase();
-      const report = { agent: "vsa-ext/1.1", via: "extension", system: r.system, cc, visa: s.visa, cat: s.cat, checkedAt: Date.now(), posts: r.posts };
+      const report = { agent: "vsa-ext/1.2", via: "extension", system: r.system, cc, visa: s.visa, cat: s.cat, checkedAt: Date.now(), posts: r.posts };
       try {
         const res = await fetch(s.server.replace(/\/$/, "") + "/api/report", {
           method: "POST",
